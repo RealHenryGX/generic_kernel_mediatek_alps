@@ -404,7 +404,20 @@ static ssize_t bpf_dummy_write(struct file *filp, const char __user *buf,
 static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 {
 	struct bpf_map *map = filp->private_data;
-	loff_t length = fl->fl_end - fl->fl_start;
+	loff_t length;
+
+	/*
+	 * file_lock uses an inclusive end offset.  The Android compatibility
+	 * caller normally asks for one byte, but a zero l_len is represented as
+	 * OFFSET_MAX (lock to EOF).  Treat that form as the same one-byte map
+	 * identity lock instead of overflowing while rebasing the range.
+	 */
+	if (fl->fl_end == OFFSET_MAX)
+		length = 0;
+	else if (fl->fl_end >= fl->fl_start)
+		length = fl->fl_end - fl->fl_start;
+	else
+		return -EINVAL;
 
 	(void)cmd;
 	fl->fl_start = map->id;
