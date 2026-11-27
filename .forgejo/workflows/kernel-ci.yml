@@ -17,7 +17,7 @@ jobs:
         run: |
           git init .
           git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
-          git fetch --depth=1 origin "${GITHUB_SHA}"
+          git -c credential.helper='store --file=/home/builder/.git-credentials' fetch --depth=1 origin "${GITHUB_SHA}"
           git checkout --detach FETCH_HEAD
       - name: Source checks
         run: |
@@ -67,7 +67,6 @@ jobs:
              /home/builder/work/build/a25-wusb-kbuild-integration/out/ci-bpf/bpf-fcntl-probe \
              "${artifact_dir}/bpf-map-inventory/"
           sha256sum "${artifact_dir}/bpf-map-inventory"/* > "${artifact_dir}/bpf-map-inventory/SHA256SUMS"
-          if-no-files-found: error
       - name: Incremental BPF netd build
         run: |
           mkdir -p /home/builder/work/build/a25-wusb-kbuild-integration/out/ci-bpf
@@ -76,7 +75,7 @@ jobs:
           make O=/home/builder/work/build/a25-wusb-kbuild-integration/out/ci-bpf ARCH=arm64 CC=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/clang LD=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/ld.lld AR=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-ar NM=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-nm OBJCOPY=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-objcopy OBJDUMP=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-objdump READELF=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-readelf STRIP=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-strip CROSS_COMPILE=/home/builder/work/toolchain/toolchain/bin/aarch64-linux-gnu- olddefconfig
           make -j$(nproc) O=/home/builder/work/build/a25-wusb-kbuild-integration/out/ci-bpf ARCH=arm64 CC=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/clang LD=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/ld.lld AR=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-ar NM=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-nm OBJCOPY=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-objcopy OBJDUMP=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-objdump READELF=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-readelf STRIP=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin/llvm-strip CROSS_COMPILE=/home/builder/work/toolchain/toolchain/bin/aarch64-linux-gnu- security/selinux/hooks.o
       - name: Full Image gz build
-        if: github.ref == 'refs/heads/main' || inputs.full_build == true || startsWith(github.ref, 'refs/heads/codex/cleanup-bpf-20261104')
+        if: true
         run: |
           mkdir -p /home/builder/work/build/a25-wusb-kbuild-integration/out/ci-full
           export KCFLAGS="-Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=incompatible-function-pointer-types -Wno-error=deprecated-non-prototype -Wno-error=array-bounds -Wno-error=pointer-bool-conversion -Wno-error=string-plus-int -Wno-error=sizeof-array-div -Wno-error=tautological-compare -Wno-error=deprecated-declarations -Wno-error=strict-prototypes -Wno-error=date-time -Wno-error=int-conversion -Wno-error=single-bit-bitfield-constant-conversion -Wno-error=pointer-to-int-cast -Wno-error=unused-variable -Wno-unknown-warning-option"
@@ -86,7 +85,7 @@ jobs:
           ls -l /home/builder/work/build/a25-wusb-kbuild-integration/out/ci-full/arch/arm64/boot/Image.gz
           sha256sum /home/builder/work/build/a25-wusb-kbuild-integration/out/ci-full/arch/arm64/boot/Image.gz
       - name: Upload full kernel artifact
-        if: github.ref == 'refs/heads/main' || inputs.full_build == true || startsWith(github.ref, 'refs/heads/codex/cleanup-bpf-20261104')
+        if: true
         run: |
           artifact_dir=/home/builder/work/build/a25-wusb-kbuild-integration/artifacts/${GITHUB_SHA}
           mkdir -p "${artifact_dir}"
