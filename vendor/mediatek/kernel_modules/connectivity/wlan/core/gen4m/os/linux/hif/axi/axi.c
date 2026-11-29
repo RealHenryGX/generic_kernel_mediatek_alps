@@ -1009,7 +1009,9 @@ exit:
 
 static int mtk_axi_remove(IN struct platform_device *pdev)
 {
+#if CFG_MTK_ANDROID_WMT && (CFG_SUPPORT_CONNINFRA == 0)
 	cancel_delayed_work_sync(&g_axi_wmt_retry_work);
+#endif
 
 #if (CFG_SUPPORT_POWER_THROTTLING == 1)
 	conn_pwr_register_event_cb(CONN_PWR_DRV_WIFI, NULL);
