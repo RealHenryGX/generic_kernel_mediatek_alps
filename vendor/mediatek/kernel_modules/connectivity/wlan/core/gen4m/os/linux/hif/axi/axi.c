@@ -87,6 +87,7 @@
 #include <linux/of_device.h>
 #include <linux/of_reserved_mem.h>
 #include <linux/memremap.h>
+#include <linux/workqueue.h>
 
 #include "mt66xx_reg.h"
 
@@ -401,6 +402,23 @@ static int register_wmt_cb(void)
 
 	return mtk_wcn_wmt_wlan_reg(&rWmtCb);
 }
+
+/*
+ * WMT may finish its BTIF/common transport setup after the AXI platform
+ * device has probed.  A failed callback registration must remain retryable;
+ * otherwise the WLAN driver stays registered but wlan0 is never created.
+ */
+static void axi_wmt_retry_work(struct work_struct *work)
+{
+	int ret;
+
+	ret = register_wmt_cb();
+	if (ret)
+		DBGLOG(INIT, WARN, "delayed WMT WLAN callback registration failed: %d\n",
+			ret);
+}
+
+static DECLARE_DELAYED_WORK(g_axi_wmt_retry_work, axi_wmt_retry_work);
 
 #else
 
@@ -964,8 +982,13 @@ static int mtk_axi_probe(IN struct platform_device *pdev)
 #if CFG_MTK_ANDROID_WMT
 #if (CFG_SUPPORT_CONNINFRA == 0)
 	ret = register_wmt_cb();
-	if (ret)
-		goto exit;
+	if (ret) {
+		DBGLOG(INIT, WARN,
+		       "WMT WLAN callback registration failed: %d; retrying\n",
+		       ret);
+		schedule_delayed_work(&g_axi_wmt_retry_work, 5 * HZ);
+		ret = 0;
+	}
 #else
 	register_conninfra_cb();
 #endif
@@ -986,6 +1009,8 @@ exit:
 
 static int mtk_axi_remove(IN struct platform_device *pdev)
 {
+	cancel_delayed_work_sync(&g_axi_wmt_retry_work);
+
 #if (CFG_SUPPORT_POWER_THROTTLING == 1)
 	conn_pwr_register_event_cb(CONN_PWR_DRV_WIFI, NULL);
 #endif
