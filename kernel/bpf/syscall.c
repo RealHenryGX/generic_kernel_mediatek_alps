@@ -404,6 +404,7 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 {
 	struct bpf_map *map = filp->private_data;
 	loff_t length;
+	int ret;
 
 	/*
 	 * netd keeps read handles for shared maps open while framework code
@@ -425,7 +426,12 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	(void)cmd;
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
-	return posix_lock_file(filp, fl, NULL);
+	ret = posix_lock_file(filp, fl, NULL);
+	if (ret)
+		pr_info_ratelimited("bpf: map lock id=%u type=%u req=%d range=%lld:%lld err=%d\n",
+				    map->id, map->map_type, fl->fl_type,
+				    fl->fl_start, fl->fl_end, ret);
+	return ret;
 }
 
 const struct file_operations bpf_map_fops = {
@@ -443,8 +449,11 @@ int bpf_map_new_fd(struct bpf_map *map, int flags)
 	int ret;
 
 	ret = security_bpf_map(map, OPEN_FMODE(flags));
-	if (ret < 0)
+	if (ret < 0) {
+		pr_info_ratelimited("bpf: map fd security deny id=%u type=%u flags=0x%x err=%d\n",
+				    map->id, map->map_type, flags, ret);
 		return ret;
+	}
 
 	return anon_inode_getfd("bpf-map", &bpf_map_fops, map,
 				flags | O_CLOEXEC);

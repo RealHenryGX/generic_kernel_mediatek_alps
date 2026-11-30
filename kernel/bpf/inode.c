@@ -510,6 +510,8 @@ int bpf_obj_get_user(const char __user *pathname, int flags)
 	raw = bpf_obj_do_get(pname, &type, f_flags);
 	if (IS_ERR(raw)) {
 		ret = PTR_ERR(raw);
+		pr_info_ratelimited("bpf: obj get path=%s flags=0x%x f_flags=0x%x err=%d\n",
+				    pname->name, flags, f_flags, ret);
 		goto out;
 	}
 
@@ -520,8 +522,11 @@ int bpf_obj_get_user(const char __user *pathname, int flags)
 	else
 		goto out;
 
-	if (ret < 0)
+	if (ret < 0) {
+		pr_info_ratelimited("bpf: obj fd create path=%s type=%u flags=0x%x err=%d\n",
+				    pname->name, type, flags, ret);
 		bpf_any_put(raw, type);
+	}
 out:
 	putname(pname);
 	return ret;
