@@ -406,15 +406,6 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	loff_t length;
 	int ret;
 
-	/*
-	 * netd keeps read handles for shared maps open while framework code
-	 * acquires the single-writer lock.  These readers do not mutate the map;
-	 * making their advisory lock a compatibility no-op prevents an old
-	 * reader from blocking the framework writer during map initialization.
-	 */
-	if (fl->fl_type == F_RDLCK)
-		return 0;
-
 	/* file_lock stores an inclusive end offset; zero length is EOF. */
 	if (fl->fl_end == OFFSET_MAX)
 		length = 0;
