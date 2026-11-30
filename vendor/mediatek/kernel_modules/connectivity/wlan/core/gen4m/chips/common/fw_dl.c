@@ -62,6 +62,8 @@
  *******************************************************************************
  */
 #include "precomp.h"
+#include <linux/of.h>
+#include <linux/of_reserved_mem.h>
 
 /*******************************************************************************
  *                              C O N S T A N T S
@@ -439,6 +441,9 @@ uint32_t wlanDownloadEMISection(IN struct ADAPTER
 #if CFG_MTK_ANDROID_EMI
 	uint8_t __iomem *pucEmiBaseAddr = NULL;
 	uint32_t u4Offset = u4DestAddr & WIFI_EMI_ADDR_MASK;
+	struct device_node *consys_np = NULL;
+	struct device_node *memory_np = NULL;
+	struct reserved_mem *rmem = NULL;
 
 	/*
 	 * KSU/vendor module preload can enter initWlan before the WMT platform
@@ -449,6 +454,32 @@ uint32_t wlanDownloadEMISection(IN struct ADAPTER
 	if (!gConEmiPhyBaseFinal && gConEmiPhyBase) {
 		gConEmiPhyBaseFinal = gConEmiPhyBase;
 		gConEmiSizeFinal = gConEmiSize;
+	}
+
+	/*
+	 * Some A25 boots load wlan_drv_gen4m after wmt_drv has completed
+	 * CONSYS setup, but the shared EMI export is still unset in the
+	 * separately built module. Resolve the same DT handoff used by wmt_drv
+	 * before failing the first firmware download.
+	 */
+	if (!gConEmiPhyBaseFinal) {
+		consys_np = of_find_compatible_node(NULL, NULL,
+						    "mediatek,mt6765-consys");
+		if (consys_np)
+			memory_np = of_parse_phandle(consys_np, "memory-region", 0);
+		if (consys_np)
+			of_node_put(consys_np);
+		if (memory_np) {
+			rmem = of_reserved_mem_lookup(memory_np);
+			of_node_put(memory_np);
+		}
+		if (rmem && rmem->base && rmem->size) {
+			gConEmiPhyBaseFinal = rmem->base;
+			gConEmiSizeFinal = rmem->size;
+			DBGLOG(INIT, INFO,
+			       "Resolved CONSYS EMI from DT: base=%pa size=0x%llx\n",
+			       &gConEmiPhyBaseFinal, gConEmiSizeFinal);
+		}
 	}
 
 	if (!gConEmiPhyBaseFinal) {
