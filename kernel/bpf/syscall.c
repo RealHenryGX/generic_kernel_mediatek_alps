@@ -406,6 +406,15 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	loff_t length;
 	int ret;
 
+	/*
+	 * netd keeps read handles for shared maps open while framework code
+	 * acquires the single-writer lock.  These readers do not mutate the map;
+	 * treating their advisory lock as a compatibility no-op avoids returning
+	 * EAGAIN during map initialization on the Android 4.19 backport.
+	 */
+	if (fl->fl_type == F_RDLCK)
+		return 0;
+
 	/* file_lock stores an inclusive end offset; zero length is EOF. */
 	if (fl->fl_end == OFFSET_MAX)
 		length = 0;
