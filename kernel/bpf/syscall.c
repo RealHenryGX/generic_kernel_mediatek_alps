@@ -417,6 +417,10 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	(void)cmd;
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
+	if (cmd == F_GETLK || cmd == F_OFD_GETLK) {
+		posix_test_lock(filp, fl);
+		return 0;
+	}
 	ret = posix_lock_file(filp, fl, NULL);
 	return ret;
 }
