@@ -406,6 +406,15 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	loff_t length;
 	int ret;
 
+	/*
+	 * Android's read-only map handles may carry a compatibility read lock,
+	 * but must remain usable while SingleWriterBpfMap holds its exclusive
+	 * writer handle.  Keep read-lock conflicts on writable handles so the
+	 * netd mapLockTest contract still detects incompatible writers/readers.
+	 */
+	if (fl->fl_type == F_RDLCK && !(filp->f_mode & FMODE_WRITE))
+		return 0;
+
 	/* file_lock stores an inclusive end offset; zero length is EOF. */
 	if (fl->fl_end == OFFSET_MAX)
 		length = 0;
