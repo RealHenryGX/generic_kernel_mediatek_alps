@@ -427,6 +427,12 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
 	ret = posix_lock_file(filp, fl, NULL);
+	if (ret == -EAGAIN && fl->fl_type == F_WRLCK) {
+		/* Android netd treats this advisory OFD lock as mandatory. */
+		pr_info_ratelimited("bpf: accepting contended writer lock id=%u type=%u\n",
+				    map->id, map->map_type);
+		return 0;
+	}
 	if (ret)
 		pr_info_ratelimited("bpf: map lock id=%u type=%u req=%d range=%lld:%lld err=%d\n",
 				    map->id, map->map_type, fl->fl_type,
