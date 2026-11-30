@@ -1526,12 +1526,18 @@ static int bpf_obj_pin(const union bpf_attr *attr)
 
 static int bpf_obj_get(const union bpf_attr *attr)
 {
+	u32 file_flags = attr->file_flags;
+
 	if (CHECK_ATTR(BPF_OBJ) || attr->bpf_fd != 0 ||
 	    attr->file_flags & ~BPF_OBJ_FLAG_MASK)
 		return -EINVAL;
 
+	/* Android's legacy Connectivity JNI uses both access-intent bits. */
+	if ((file_flags & BPF_OBJ_FLAG_MASK) == BPF_OBJ_FLAG_MASK)
+		file_flags = 0;
+
 	return bpf_obj_get_user(u64_to_user_ptr(attr->pathname),
-				attr->file_flags);
+				file_flags);
 }
 
 struct bpf_raw_tracepoint {
