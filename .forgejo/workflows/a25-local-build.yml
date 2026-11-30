@@ -21,9 +21,10 @@ jobs:
         run: |
           set -euo pipefail
           build_root=/home/builder/work/build
-          if [ -d "$build_root" ]; then
-            find "$build_root" -mindepth 1 -maxdepth 1 -type d -name 'a25-*' -exec rm -rf -- {} +
-          fi
+          cache="$build_root/a25-connectivity-port/llvm20.1.8-v1/out"
+          find "$cache" -maxdepth 1 -type d -name 'modules-*' -prune -exec rm -rf -- {} +
+          rm -rf /home/builder/work/_temp/* /home/builder/work/_actions/*
+          find "$build_root" -mindepth 1 -maxdepth 1 -type d +            ! -name 'a25-connectivity-port' +            ! -name 'toolchain-bin' +            ! -name 'toolchain-root' +            -mmin +360 -prune -exec rm -rf -- {} +
           df -h "$build_root"
 
       - name: Clone from the local Forgejo instance
