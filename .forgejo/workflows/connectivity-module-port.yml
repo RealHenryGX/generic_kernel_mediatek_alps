@@ -27,9 +27,11 @@ jobs:
           from pathlib import Path
           p = Path('scripts/setlocalversion')
           text = p.read_text(encoding='utf-8')
-          start = text.index('# scm version string if not at a tagged commit')
-          end = text.index('\necho "$res"', start)
-          p.write_text(text[:start] + '# A25 CI uses a deterministic release; SCM suffixes are disabled.\n' + text[end:], encoding='utf-8')
+          marker = '# A25 CI uses a deterministic release; SCM suffixes are disabled.'
+          if marker not in text:
+              start = text.index('# scm version string if not at a tagged commit')
+              end = text.index('\necho "$res"', start)
+              p.write_text(text[:start] + marker + '\n' + text[end:], encoding='utf-8')
           PY
           llvm=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin
           cross=/home/builder/work/toolchain/toolchain/bin/aarch64-linux-gnu-
@@ -60,9 +62,11 @@ jobs:
           from pathlib import Path
           p = Path(sys.argv[1])
           text = p.read_text(encoding='utf-8')
-          start = text.index('# scm version string if not at a tagged commit')
-          end = text.index('\necho "$res"', start)
-          p.write_text(text[:start] + '# A25 CI uses a deterministic release; SCM suffixes are disabled.\n' + text[end:], encoding='utf-8')
+          marker = '# A25 CI uses a deterministic release; SCM suffixes are disabled.'
+          if marker not in text:
+              start = text.index('# scm version string if not at a tagged commit')
+              end = text.index('\necho "$res"', start)
+              p.write_text(text[:start] + marker + '\n' + text[end:], encoding='utf-8')
           PY
           fi
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
