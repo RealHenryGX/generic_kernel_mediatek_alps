@@ -46,8 +46,9 @@ jobs:
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g${GITHUB_SHA:0:12}"
           "${kbuild[@]}" olddefconfig
           grep -Fx 'CONFIG_MTK_COMBO_CHIP="CONSYS_6765"' "$out/.config"
-          rm -f "$out/include/config/kernel.release"
+          rm -f "$out/include/config/kernel.release" "$out/include/generated/utsrelease.h"
           actual_release=$("${kbuild[@]}" kernelrelease | tail -n 1)
+          printf 'Expected module release: %s\nActual module release: %s\n' "$expected_release" "$actual_release"
           test "$actual_release" = "$expected_release"
           echo "Building modules for kernel release $actual_release"
           printf '%s\n' "$config_key" > "$out/a25-defconfig.sha"
