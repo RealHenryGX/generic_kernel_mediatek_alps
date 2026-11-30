@@ -45,6 +45,9 @@ jobs:
           expected_release="4.19.236-gravity"
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
           "${kbuild[@]}" olddefconfig
+          rm -f "$source/.scmversion" "$out/.scmversion"
+          grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
+          grep -Fx 'CONFIG_LOCALVERSION="-gravity"' "$out/.config"
           grep -Fx 'CONFIG_MTK_COMBO_CHIP="CONSYS_6765"' "$out/.config"
           rm -f "$out/include/config/kernel.release" "$out/include/generated/utsrelease.h"
           actual_release=$("${kbuild[@]}" -s kernelrelease | tail -n 1)
