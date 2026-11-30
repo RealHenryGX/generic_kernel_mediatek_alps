@@ -54,6 +54,17 @@ jobs:
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
           "${kbuild[@]}" olddefconfig
           rm -f "$source/.scmversion" "$out/.scmversion"
+          if [ -f "$out/scripts/setlocalversion" ]; then
+          python3 - "$out/scripts/setlocalversion" <<'PY'
+          import sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          text = p.read_text(encoding='utf-8')
+          start = text.index('# scm version string if not at a tagged commit')
+          end = text.index('\necho "$res"', start)
+          p.write_text(text[:start] + '# A25 CI uses a deterministic release; SCM suffixes are disabled.\n' + text[end:], encoding='utf-8')
+          PY
+          fi
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
           grep -Fx 'CONFIG_LOCALVERSION="-gravity"' "$out/.config"
           grep -Fx 'CONFIG_MTK_COMBO_CHIP="CONSYS_6765"' "$out/.config"
