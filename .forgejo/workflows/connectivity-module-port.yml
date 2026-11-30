@@ -42,9 +42,14 @@ jobs:
           # Kbuild to append the connectivity-port commit hash. KSU can force
           # a mismatched module into memory, but that bypasses the vermagic
           # guard and leaves WLAN structure/ABI drift at runtime.
-          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5"
+          expected_release="4.19.236-gravity-g${GITHUB_SHA:0:12}"
+          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g${GITHUB_SHA:0:12}"
           "${kbuild[@]}" olddefconfig
           grep -Fx 'CONFIG_MTK_COMBO_CHIP="CONSYS_6765"' "$out/.config"
+          rm -f "$out/include/config/kernel.release"
+          actual_release=$("${kbuild[@]}" kernelrelease | tail -n 1)
+          test "$actual_release" = "$expected_release"
+          echo "Building modules for kernel release $actual_release"
           printf '%s\n' "$config_key" > "$out/a25-defconfig.sha"
           "${kbuild[@]}" -j"$(nproc)" modules_prepare
           "${kbuild[@]}" -j"$(nproc)" Image.gz
