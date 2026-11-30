@@ -23,6 +23,7 @@ jobs:
           git -C "$source" checkout --detach FETCH_HEAD
           cd "$source"
           export SOURCE_DATE_EPOCH=1794182400
+          export CONFIG_LOCALVERSION_AUTO=n CONFIG_LOCALVERSION=-gravity LOCALVERSION=
           python3 - <<'PY'
           from pathlib import Path
           p = Path('scripts/setlocalversion')
