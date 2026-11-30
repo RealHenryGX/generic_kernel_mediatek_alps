@@ -405,6 +405,7 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	struct bpf_map *map = filp->private_data;
 	loff_t length;
 	int ret;
+	static atomic_t trace_count = ATOMIC_INIT(0);
 
 	/*
 	 * netd keeps read handles for shared maps open while framework code
@@ -427,16 +428,10 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
 	ret = posix_lock_file(filp, fl, NULL);
-	if (ret == -EAGAIN && fl->fl_type == F_WRLCK) {
-		/* Android netd treats this advisory OFD lock as mandatory. */
-		pr_info_ratelimited("bpf: accepting contended writer lock id=%u type=%u\n",
-				    map->id, map->map_type);
-		return 0;
-	}
-	if (ret)
-		pr_info_ratelimited("bpf: map lock id=%u type=%u req=%d range=%lld:%lld err=%d\n",
-				    map->id, map->map_type, fl->fl_type,
-				    fl->fl_start, fl->fl_end, ret);
+	if (atomic_inc_return(&trace_count) <= 64)
+		pr_info("bpf: map lock #%d id=%u type=%u cmd=%d req=%d flags=0x%x range=%lld:%lld ret=%d\n",
+			atomic_read(&trace_count), map->id, map->map_type, cmd,
+			fl->fl_type, fl->fl_flags, fl->fl_start, fl->fl_end, ret);
 	return ret;
 }
 
