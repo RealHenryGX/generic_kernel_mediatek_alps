@@ -27,7 +27,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path('scripts/setlocalversion')
-          p.write_text('#!/bin/sh\nprintf "%s" "${CONFIG_LOCALVERSION}${LOCALVERSION}"\n', encoding='utf-8')
+          p.write_text('#!/bin/sh\nprintf \'%s\' \'-gravity\'\n', encoding='utf-8')
           PY
           llvm=/home/builder/work/toolchain/llvm20/LLVM-20.1.8-Linux-X64/bin
           cross=/home/builder/work/toolchain/toolchain/bin/aarch64-linux-gnu-
@@ -57,7 +57,7 @@ jobs:
           import sys
           from pathlib import Path
           p = Path(sys.argv[1])
-          p.write_text('#!/bin/sh\nprintf "%s" "${CONFIG_LOCALVERSION}${LOCALVERSION}"\n', encoding='utf-8')
+          p.write_text('#!/bin/sh\nprintf \'%s\' \'-gravity\'\n', encoding='utf-8')
           PY
           fi
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
