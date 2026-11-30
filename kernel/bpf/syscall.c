@@ -405,7 +405,6 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	struct bpf_map *map = filp->private_data;
 	loff_t length;
 	int ret;
-	static atomic_t trace_count = ATOMIC_INIT(0);
 
 	/* file_lock stores an inclusive end offset; zero length is EOF. */
 	if (fl->fl_end == OFFSET_MAX)
@@ -419,10 +418,6 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
 	ret = posix_lock_file(filp, fl, NULL);
-	if (atomic_inc_return(&trace_count) <= 64)
-		pr_info("bpf: map lock #%d id=%u type=%u cmd=%d req=%d flags=0x%x range=%lld:%lld ret=%d\n",
-			atomic_read(&trace_count), map->id, map->map_type, cmd,
-			fl->fl_type, fl->fl_flags, fl->fl_start, fl->fl_end, ret);
 	return ret;
 }
 
