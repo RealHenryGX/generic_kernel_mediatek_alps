@@ -393,6 +393,32 @@ static ssize_t bpf_dummy_write(struct file *filp, const char __user *buf,
 	return -EINVAL;
 }
 
+/*
+ * Android's SingleWriterBpfMap JNI takes an OFD write lock on each map fd.
+ * The fd number is used as the requested byte offset, but BPF map fds are
+ * anon-inode files and the offset must identify the map rather than the
+ * caller's local descriptor.  Rebase the one-byte lock onto the stable map
+ * id so handles from different processes coordinate on the same object.
+ */
+static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
+{
+	struct bpf_map *map = filp->private_data;
+	loff_t length;
+
+	/* file_lock stores an inclusive end offset; zero length is EOF. */
+	if (fl->fl_end == OFFSET_MAX)
+		length = 0;
+	else if (fl->fl_end >= fl->fl_start)
+		length = fl->fl_end - fl->fl_start;
+	else
+		return -EINVAL;
+
+	(void)cmd;
+	fl->fl_start = map->id;
+	fl->fl_end = map->id + length;
+	return posix_lock_file(filp, fl, NULL);
+}
+
 const struct file_operations bpf_map_fops = {
 #ifdef CONFIG_PROC_FS
 	.show_fdinfo	= bpf_map_show_fdinfo,
@@ -400,6 +426,7 @@ const struct file_operations bpf_map_fops = {
 	.release	= bpf_map_release,
 	.read		= bpf_dummy_read,
 	.write		= bpf_dummy_write,
+	.lock		= bpf_map_lock,
 };
 
 int bpf_map_new_fd(struct bpf_map *map, int flags)
