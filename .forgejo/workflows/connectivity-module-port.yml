@@ -56,7 +56,7 @@ jobs:
           expected_release="4.19.236-gravity"
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
           "${kbuild[@]}" olddefconfig
-          rm -f "$source/.scmversion" "$out/.scmversion"
+          rm -f "$source/.scmversion" "$out/.scmversion" "$source"/localversion* "$out"/localversion*
           if [ -f "$out/scripts/setlocalversion" ]; then
           python3 - "$out/scripts/setlocalversion" <<'PY'
           import sys
