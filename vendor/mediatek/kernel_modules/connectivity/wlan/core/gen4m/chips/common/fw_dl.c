@@ -2273,6 +2273,9 @@ uint32_t wlanConnacFormatDownload(IN struct ADAPTER
 	rDlStatus = wlanImageSectionDownloadStage(prAdapter,
 			prFwBuffer, u4FwSize, ucRegionNum, eDlIdx,
 			&fgIsDynamicMemMap);
+	DBGLOG(INIT, ERROR,
+	       "CONNAC FWDL image idx=%u size=0x%x regions=%u dynamic=%u status=%u\n",
+	       eDlIdx, u4FwSize, ucRegionNum, fgIsDynamicMemMap, rDlStatus);
 
 	ram_entry = wlanDetectRamEntry(&prAdapter->rVerInfo);
 
@@ -2291,6 +2294,9 @@ uint32_t wlanConnacFormatDownload(IN struct ADAPTER
 					(ram_entry == 0) ? FALSE : TRUE,
 					ram_entry, ucPDA);
 #endif
+	DBGLOG(INIT, ERROR,
+	       "CONNAC FWDL config idx=%u ram_entry=0x%x status=%u\n",
+	       eDlIdx, ram_entry, rCfgStatus);
 /* To support dynamic memory map for WiFi RAM code download::End */
 
 exit:
