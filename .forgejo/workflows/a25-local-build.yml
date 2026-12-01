@@ -113,6 +113,11 @@ jobs:
           make O="$module_out" ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
             OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip \
             CROSS_COMPILE="$cross" olddefconfig
+          # In-tree single-module modpost reads exports from vmlinux in this
+          # output tree. Build it with the same configuration as the modules.
+          make -j"$(nproc)" O="$module_out" ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+            OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip \
+            CROSS_COMPILE="$cross" vmlinux
           module_make=(env -i HOME="$HOME" PATH="$PATH" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
             KCFLAGS="$KCFLAGS -I$source/vendor/mediatek/kernel_modules/connectivity/common/common_main/include" make)
           module_targets=(
