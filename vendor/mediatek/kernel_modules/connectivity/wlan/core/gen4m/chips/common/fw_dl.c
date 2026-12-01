@@ -487,6 +487,13 @@ uint32_t wlanDownloadEMISection(IN struct ADAPTER
 		       "Consys emi memory address gConEmiPhyBaseFinal invalid\n");
 		return WLAN_STATUS_FAILURE;
 	}
+	if (u4Offset > gConEmiSizeFinal ||
+	    u4Len > gConEmiSizeFinal - u4Offset) {
+		DBGLOG(INIT, ERROR,
+		       "EMI download out of range: offset=0x%x len=0x%x size=0x%llx\n",
+		       u4Offset, u4Len, gConEmiSizeFinal);
+		return WLAN_STATUS_FAILURE;
+	}
 
 	request_mem_region(gConEmiPhyBaseFinal, gConEmiSizeFinal, "WIFI-EMI");
 	kalSetEmiMpuProtection(gConEmiPhyBaseFinal, false);
