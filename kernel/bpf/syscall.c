@@ -414,7 +414,6 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	else
 		return -EINVAL;
 
-	(void)cmd;
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
 	/*
