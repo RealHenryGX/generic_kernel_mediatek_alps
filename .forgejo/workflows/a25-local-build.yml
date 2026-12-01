@@ -140,6 +140,12 @@ jobs:
             # 4.19.236-gravity loader.
             llvm-strip --strip-debug "$artifact/$module"
             llvm-readelf --string-dump=.modinfo "$artifact/$module" | grep -F '4.19.236-gravity'
+            # CONFIG_MODVERSIONS requires the module_layout CRC. A matching
+            # vermagic alone does not establish that this KO can be loaded.
+            if ! llvm-readelf --string-dump=__versions "$artifact/$module" | grep -Eq '(^|[[:space:]])module_layout([[:space:]]|$)'; then
+              echo "Missing module_layout version in $module; refusing to publish" >&2
+              exit 1
+            fi
           done
           cat > "$artifact/VENDOR_INSTALL.txt" <<'EOF'
           A25 native vendor module installation
