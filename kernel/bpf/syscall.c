@@ -417,6 +417,17 @@ static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
 	(void)cmd;
 	fl->fl_start = map->id;
 	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
+	/*
+	 * Some Android netd readers issue a read lock on a BPF map opened
+	 * read-only.  Linux normally rejects changing a lock through such an
+	 * fd, but this request is only a compatibility fence: there is no
+	 * writable lock state to update.  Keep GETLK queries real so callers
+	 * still observe an existing conflicting lock.
+	 */
+	if ((cmd == F_SETLK || cmd == F_SETLKW ||
+	     cmd == F_OFD_SETLK || cmd == F_OFD_SETLKW) &&
+	    fl->fl_type == F_RDLCK && !(filp->f_mode & FMODE_WRITE))
+		return 0;
 	if (cmd == F_GETLK || cmd == F_OFD_GETLK) {
 		posix_test_lock(filp, fl);
 		return 0;
