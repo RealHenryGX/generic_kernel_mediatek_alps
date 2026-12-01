@@ -393,41 +393,6 @@ static ssize_t bpf_dummy_write(struct file *filp, const char __user *buf,
 	return -EINVAL;
 }
 
-/*
- * Android's system_server BpfMap JNI uses OFD locks as a userspace fence.
- * Its cached exclusive handle can be followed by a read through another
- * handle in the same process, which makes the read fail on this legacy
- * kernel even though BPF map operations are independently synchronized.
- * Keep that compatibility fence stateless only for system_server; other
- * BPF clients retain the native POSIX lock behavior.
- */
-static int bpf_map_lock_compat(struct file *filp, int cmd,
-			       struct file_lock *fl)
-{
-	if (!strncmp(current->group_leader->comm, "system_server",
-		    TASK_COMM_LEN)) {
-		switch (cmd) {
-		case F_GETLK:
-		case F_OFD_GETLK:
-			fl->fl_type = F_UNLCK;
-			return 0;
-		case F_SETLK:
-		case F_SETLKW:
-		case F_OFD_SETLK:
-		case F_OFD_SETLKW:
-			return 0;
-		default:
-			return -EINVAL;
-		}
-	}
-
-	if (cmd == F_GETLK || cmd == F_OFD_GETLK) {
-		posix_test_lock(filp, fl);
-		return 0;
-	}
-	return posix_lock_file(filp, fl, NULL);
-}
-
 const struct file_operations bpf_map_fops = {
 #ifdef CONFIG_PROC_FS
 	.show_fdinfo	= bpf_map_show_fdinfo,
@@ -435,7 +400,6 @@ const struct file_operations bpf_map_fops = {
 	.release	= bpf_map_release,
 	.read		= bpf_dummy_read,
 	.write		= bpf_dummy_write,
-	.lock		= bpf_map_lock_compat,
 };
 
 int bpf_map_new_fd(struct bpf_map *map, int flags)
@@ -443,11 +407,8 @@ int bpf_map_new_fd(struct bpf_map *map, int flags)
 	int ret;
 
 	ret = security_bpf_map(map, OPEN_FMODE(flags));
-	if (ret < 0) {
-		pr_info_ratelimited("bpf: map fd security deny id=%u type=%u flags=0x%x err=%d\n",
-				    map->id, map->map_type, flags, ret);
+	if (ret < 0)
 		return ret;
-	}
 
 	return anon_inode_getfd("bpf-map", &bpf_map_fops, map,
 				flags | O_CLOEXEC);
@@ -771,12 +732,6 @@ static int map_lookup_elem(union bpf_attr *attr)
 	}
 	this_cpu_dec(bpf_prog_active);
 	preempt_enable();
-	if (err && map->id == 14 && current->group_leader &&
-	    !strncmp(current->group_leader->comm, "system_server",
-		     TASK_COMM_LEN))
-		pr_warn_once("bpf: system_server map lookup id=%u fd=%d err=%d\n",
-				 map->id, ufd, err);
-
 done:
 	if (err)
 		goto free_value;
