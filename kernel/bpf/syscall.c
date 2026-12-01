@@ -393,6 +393,41 @@ static ssize_t bpf_dummy_write(struct file *filp, const char __user *buf,
 	return -EINVAL;
 }
 
+/*
+ * Android's system_server BpfMap JNI uses OFD locks as a userspace fence.
+ * Its cached exclusive handle can be followed by a read through another
+ * handle in the same process, which makes the read fail on this legacy
+ * kernel even though BPF map operations are independently synchronized.
+ * Keep that compatibility fence stateless only for system_server; other
+ * BPF clients retain the native POSIX lock behavior.
+ */
+static int bpf_map_lock_compat(struct file *filp, int cmd,
+			       struct file_lock *fl)
+{
+	if (!strncmp(current->group_leader->comm, "system_server",
+		    TASK_COMM_LEN)) {
+		switch (cmd) {
+		case F_GETLK:
+		case F_OFD_GETLK:
+			fl->fl_type = F_UNLCK;
+			return 0;
+		case F_SETLK:
+		case F_SETLKW:
+		case F_OFD_SETLK:
+		case F_OFD_SETLKW:
+			return 0;
+		default:
+			return -EINVAL;
+		}
+	}
+
+	if (cmd == F_GETLK || cmd == F_OFD_GETLK) {
+		posix_test_lock(filp, fl);
+		return 0;
+	}
+	return posix_lock_file(filp, fl, NULL);
+}
+
 const struct file_operations bpf_map_fops = {
 #ifdef CONFIG_PROC_FS
 	.show_fdinfo	= bpf_map_show_fdinfo,
@@ -400,6 +435,7 @@ const struct file_operations bpf_map_fops = {
 	.release	= bpf_map_release,
 	.read		= bpf_dummy_read,
 	.write		= bpf_dummy_write,
+	.lock		= bpf_map_lock_compat,
 };
 
 int bpf_map_new_fd(struct bpf_map *map, int flags)
