@@ -393,48 +393,6 @@ static ssize_t bpf_dummy_write(struct file *filp, const char __user *buf,
 	return -EINVAL;
 }
 
-/*
- * Android's SingleWriterBpfMap JNI takes an OFD write lock on each map fd.
- * The fd number is used as the requested byte offset, but BPF map fds are
- * anon-inode files and the offset must identify the map rather than the
- * caller's local descriptor.  Rebase the one-byte lock onto the stable map
- * id so handles from different processes coordinate on the same object.
- */
-static int bpf_map_lock(struct file *filp, int cmd, struct file_lock *fl)
-{
-	struct bpf_map *map = filp->private_data;
-	loff_t length;
-	int ret;
-
-	/* file_lock stores an inclusive end offset; zero length is EOF. */
-	if (fl->fl_end == OFFSET_MAX)
-		length = 0;
-	else if (fl->fl_end >= fl->fl_start)
-		length = fl->fl_end - fl->fl_start + 1;
-	else
-		return -EINVAL;
-
-	fl->fl_start = map->id;
-	fl->fl_end = length ? map->id + length - 1 : OFFSET_MAX;
-	/*
-	 * Some Android netd readers issue a read lock on a BPF map opened
-	 * read-only.  Linux normally rejects changing a lock through such an
-	 * fd, but this request is only a compatibility fence: there is no
-	 * writable lock state to update.  Keep GETLK queries real so callers
-	 * still observe an existing conflicting lock.
-	 */
-	if ((cmd == F_SETLK || cmd == F_SETLKW ||
-	     cmd == F_OFD_SETLK || cmd == F_OFD_SETLKW) &&
-	    fl->fl_type == F_RDLCK && !(filp->f_mode & FMODE_WRITE))
-		return 0;
-	if (cmd == F_GETLK || cmd == F_OFD_GETLK) {
-		posix_test_lock(filp, fl);
-		return 0;
-	}
-	ret = posix_lock_file(filp, fl, NULL);
-	return ret;
-}
-
 const struct file_operations bpf_map_fops = {
 #ifdef CONFIG_PROC_FS
 	.show_fdinfo	= bpf_map_show_fdinfo,
@@ -442,7 +400,6 @@ const struct file_operations bpf_map_fops = {
 	.release	= bpf_map_release,
 	.read		= bpf_dummy_read,
 	.write		= bpf_dummy_write,
-	.lock		= bpf_map_lock,
 };
 
 int bpf_map_new_fd(struct bpf_map *map, int flags)
