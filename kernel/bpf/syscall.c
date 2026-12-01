@@ -771,7 +771,7 @@ static int map_lookup_elem(union bpf_attr *attr)
 	}
 	this_cpu_dec(bpf_prog_active);
 	preempt_enable();
-	if (err && current->group_leader &&
+	if (err && map->id == 14 && current->group_leader &&
 	    !strncmp(current->group_leader->comm, "system_server",
 		     TASK_COMM_LEN))
 		pr_warn_once("bpf: system_server map lookup id=%u fd=%d err=%d\n",
