@@ -393,33 +393,6 @@ static ssize_t bpf_dummy_write(struct file *filp, const char __user *buf,
 	return -EINVAL;
 }
 
-/*
- * Android's BpfMap JNI uses OFD locks as a userspace coordination fence.
- * BPF maps already serialize their element operations in the map backend;
- * persisting an inode lock here can make a read-only system_server handle
- * conflict with a separate netd handle for the same pinned map.  Keep the
- * legacy fcntl ABI callable without adding lock state to the map file.
- */
-static int bpf_map_lock_compat(struct file *filp, int cmd,
-			       struct file_lock *fl)
-{
-	(void)filp;
-
-	switch (cmd) {
-	case F_GETLK:
-	case F_OFD_GETLK:
-		fl->fl_type = F_UNLCK;
-		return 0;
-	case F_SETLK:
-	case F_SETLKW:
-	case F_OFD_SETLK:
-	case F_OFD_SETLKW:
-		return 0;
-	default:
-		return -EINVAL;
-	}
-}
-
 const struct file_operations bpf_map_fops = {
 #ifdef CONFIG_PROC_FS
 	.show_fdinfo	= bpf_map_show_fdinfo,
@@ -427,7 +400,6 @@ const struct file_operations bpf_map_fops = {
 	.release	= bpf_map_release,
 	.read		= bpf_dummy_read,
 	.write		= bpf_dummy_write,
-	.lock		= bpf_map_lock_compat,
 };
 
 int bpf_map_new_fd(struct bpf_map *map, int flags)
