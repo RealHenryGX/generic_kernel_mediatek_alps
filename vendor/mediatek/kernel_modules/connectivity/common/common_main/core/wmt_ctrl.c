@@ -420,6 +420,8 @@ INT32 wmt_ctrl_hw_pwr_off(P_WMT_CTRL_DATA pWmtCtrlData)
 	if (osal_test_and_clear_bit(WMT_STAT_PWR, &pDev->state)) {
 		WMT_DBG_FUNC("on->off\n");
 		iret = wmt_plat_pwr_ctrl(FUNC_OFF);
+		if (iret)
+			osal_set_bit(WMT_STAT_PWR, &pDev->state);
 	} else {
 		WMT_WARN_FUNC("already off\n");
 		iret = 0;
@@ -440,6 +442,8 @@ INT32 wmt_ctrl_hw_pwr_on(P_WMT_CTRL_DATA pWmtCtrlData)
 	} else {
 		WMT_DBG_FUNC("off->on\n");
 		iret = wmt_plat_pwr_ctrl(FUNC_ON);
+		if (iret)
+			osal_clear_bit(WMT_STAT_PWR, &pDev->state);
 	}
 
 	return iret;
