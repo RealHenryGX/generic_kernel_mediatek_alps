@@ -249,6 +249,12 @@ int mtk_idle_cond_append_info(
 	if (unlikely(idle_type < 0 || idle_type >= NR_IDLE_TYPES))
 		return 0;
 
+	if (!short_log && idle_type == IDLE_TYPE_SO3)
+		log("MMSYS_RAW base=%p cg0=0x%08x cg1=0x%08x "
+			"univpll=0x%08x\n", mmsys_base,
+			idle_readl(DISP_CG_CON_0), idle_readl(DISP_CG_CON_1),
+			idle_readl(PLL_UNIVPLL));
+
 	if (short_log) {
 		for (i = 0; i < NR_CG_GRPS; i++)
 			log("0x%08x, ", idle_block_mask[idle_type][i]);
