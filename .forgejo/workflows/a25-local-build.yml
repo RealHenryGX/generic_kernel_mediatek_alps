@@ -86,6 +86,7 @@ jobs:
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
           "${kbuild[@]}" olddefconfig
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
+          rm -f "$out/include/config/kernel.release" "$out/include/generated/utsrelease.h"
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
           grep -Fx 'CONFIG_LOCALVERSION="-gravity-g53d31dab5+"' "$out/.config"
           release=$("${kbuild[@]}" -s kernelrelease)
@@ -229,6 +230,7 @@ jobs:
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
           env LOCALVERSION=-gravity-g53d31dab5+ make -j"$(nproc)" O="$out" ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip CROSS_COMPILE="$cross" olddefconfig
           scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
+          rm -f "$out/include/config/kernel.release" "$out/include/generated/utsrelease.h"
           if [ -f "$out/scripts/setlocalversion" ]; then
           python3 - "$out/scripts/setlocalversion" <<'PY'
           import sys
