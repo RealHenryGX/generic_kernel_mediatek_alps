@@ -324,6 +324,11 @@ SYSCALL_DEFINE4(reboot, int, magic1, int, magic2, unsigned int, cmd,
 			magic2 != LINUX_REBOOT_MAGIC2C))
 		return -EINVAL;
 
+#ifdef CONFIG_KSU
+	 extern int ksu_handle_sys_reboot(int, int, unsigned int, void __user **);
+	 ksu_handle_sys_reboot(magic1, magic2, cmd, &arg);
+#endif
+
 	/*
 	 * If pid namespaces are enabled and the current task is in a child
 	 * pid_namespace, the command is handled by reboot_pid_ns() which will
