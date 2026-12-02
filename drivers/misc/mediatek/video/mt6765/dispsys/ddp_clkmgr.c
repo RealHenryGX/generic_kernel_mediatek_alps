@@ -132,10 +132,13 @@ int ddp_clk_prepare_enable(enum DDP_CLK_ID id)
 	}
 
 	ret = clk_prepare_enable(ddp_clks[id].pclk);
-	ddp_clks[id].refcnt++;
-	if (ret)
+	if (ret) {
 		DDPERR("DISPSYS CLK prepare failed: errno %d\n",
 			ret);
+		return ret;
+	}
+
+	ddp_clks[id].refcnt++;
 
 	return ret;
 }
@@ -160,6 +163,13 @@ int ddp_clk_disable_unprepare(enum DDP_CLK_ID id)
 		DDPERR("DISPSYS CLK %d NULL\n", id);
 		return -1;
 	}
+
+	if (ddp_clks[id].refcnt <= 0) {
+		pr_warn_ratelimited("DISPSYS CLK %s disable without enable\n",
+			ddp_clks[id].clk_name);
+		return -EINVAL;
+	}
+
 	clk_disable_unprepare(ddp_clks[id].pclk);
 	ddp_clks[id].refcnt--;
 
