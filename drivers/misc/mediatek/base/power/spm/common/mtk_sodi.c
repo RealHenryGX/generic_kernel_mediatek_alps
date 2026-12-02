@@ -181,9 +181,6 @@ static const struct mtk_idle_sysfs_op sodi_state_fops = {
 };
 bool sodi3_can_enter(int reason)
 {
-	bool selected;
-	const char *reason_name;
-
 	/* sodi3 is disabled */
 	if (!sodi3_feature_enable)
 		return false;
@@ -206,17 +203,7 @@ bool sodi3_can_enter(int reason)
 	reason = NR_REASONS;
 
 out:
-	selected = mtk_idle_select_state(IDLE_TYPE_SO3, reason);
-	if (!selected) {
-		reason_name = reason < NR_REASONS ?
-			mtk_idle_block_reason_name(reason) : "none";
-		pr_info_ratelimited(
-			"[name:spm&]SODI3 reject reason=%d(%s) cond_bypass=%d "
-			"pwm_bypass=%d\n", reason, reason_name,
-			sodi3_bypass_idle_cond ? 1 : 0,
-			sodi3_bypass_pwm_check ? 1 : 0);
-	}
-	return selected;
+	return mtk_idle_select_state(IDLE_TYPE_SO3, reason);
 }
 
 int soidle3_enter(int cpu)
