@@ -576,6 +576,14 @@ static bool soidle3_can_enter(int cpu, int reason)
 	}
 
 out:
+	if (reason < NR_REASONS)
+		printk_deferred_ratelimited(
+			IDLE_TAG "SODI3 block reason=%s(%d) cg=0x%08x pll=0x%08x "
+			"resource=0x%08x\n",
+			mtk_get_reason_name(reason), reason,
+			idle_block_mask[IDLE_TYPE_SO3][NR_GRPS],
+			soidle3_pll_block_mask[0],
+			spm_get_resource_usage());
 	return mtk_idle_select_state(IDLE_TYPE_SO3, reason);
 }
 
