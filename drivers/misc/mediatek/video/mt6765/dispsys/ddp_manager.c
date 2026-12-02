@@ -1375,6 +1375,11 @@ int dpmgr_path_power_off(disp_path_handle dp_handle, enum CMDQ_SWITCH encmdq)
 	}
 	handle->power_state = 0;
 	path_top_clock_off();
+	pr_info_ratelimited("[DDP] path off scenario=%s modules=%d "
+		"cg0=0x%x cg1=0x%x active_refs=%d\n",
+		ddp_get_scenario_name(handle->scenario), module_num,
+		DISP_REG_GET(DISP_REG_CONFIG_MMSYS_CG_CON0),
+		DISP_REG_GET(DISP_REG_CONFIG_MMSYS_CG_CON1), ddp_clk_check());
 	mutex_unlock(&c->mutex_lock);
 	return 0;
 }
@@ -1452,6 +1457,11 @@ int dpmgr_path_power_off_bypass_pwm(disp_path_handle dp_handle,
 	}
 	handle->power_state = 0;
 	path_top_clock_off();
+	pr_info_ratelimited("[DDP] bypass_pwm off scenario=%s modules=%d "
+		"cg0=0x%x cg1=0x%x active_refs=%d\n",
+		ddp_get_scenario_name(handle->scenario), module_num,
+		DISP_REG_GET(DISP_REG_CONFIG_MMSYS_CG_CON0),
+		DISP_REG_GET(DISP_REG_CONFIG_MMSYS_CG_CON1), ddp_clk_check());
 	mutex_unlock(&c->mutex_lock);
 	return 0;
 }

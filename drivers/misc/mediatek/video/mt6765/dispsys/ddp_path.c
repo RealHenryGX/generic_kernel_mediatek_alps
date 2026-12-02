@@ -855,6 +855,10 @@ int ddp_path_top_clock_off(void)
 	if (disp_helper_get_option(DISP_OPT_DYNAMIC_SWITCH_MMSYSCLK))
 		;/*ddp_clk_disable_unprepare(MM_VENCPLL);*/
 
+	pr_info_ratelimited("[DDP] top_clock_off cg0=0x%x cg1=0x%x\n",
+		DISP_REG_GET(DISP_REG_CONFIG_MMSYS_CG_CON0),
+		DISP_REG_GET(DISP_REG_CONFIG_MMSYS_CG_CON1));
+
 	return 0;
 }
 
