@@ -170,7 +170,7 @@ static unsigned int idle_cond_mask[NR_IDLE_TYPES][NR_CG_GRPS] = {
 		0x0A040802,	/* INFRA0, 27:dxcc_sec_core_cg_sta */
 		0x00BFF800,	/* INFRA1, 8:icusb_cg_sta (removed) */
 		0x060406D1,	/* INFRA2 */
-		0x3FFFFFFF,	/* MMSYS0 */
+		0x00000000,	/* MMSYS0: released by the MT6765 display path */
 		0x00000000,	/* MMSYS1 */
 	},
 	[IDLE_TYPE_SO] = {
@@ -204,7 +204,8 @@ static unsigned int idle_value[NR_CG_GRPS];
 
 static unsigned int idle_pll_cond_mask[NR_IDLE_TYPES] = {
 	[IDLE_TYPE_DP] = 0,
-	[IDLE_TYPE_SO3] = PLL_BIT_UNIVPLL | PLL_BIT_MSDCPLL,
+	/* The OEM MT6765 policy leaves PLL ownership to the active consumers. */
+	[IDLE_TYPE_SO3] = 0,
 	[IDLE_TYPE_SO] = 0,
 	};
 static unsigned int idle_pll_block_mask[NR_IDLE_TYPES];
