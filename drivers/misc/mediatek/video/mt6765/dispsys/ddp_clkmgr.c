@@ -139,6 +139,10 @@ int ddp_clk_prepare_enable(enum DDP_CLK_ID id)
 	}
 
 	ddp_clks[id].refcnt++;
+	if (ddp_clks[id].refcnt == 1 &&
+		id >= CLK_DISP_OVL0 && id <= CLK_DSI0_IF_CLK)
+		pr_info_ratelimited("[DDP] clk first-on id=%u name=%s caller=%pS\n",
+			id, ddp_clks[id].clk_name, __builtin_return_address(0));
 
 	return ret;
 }
@@ -172,6 +176,10 @@ int ddp_clk_disable_unprepare(enum DDP_CLK_ID id)
 
 	clk_disable_unprepare(ddp_clks[id].pclk);
 	ddp_clks[id].refcnt--;
+	if (ddp_clks[id].refcnt == 0 &&
+		id >= CLK_DISP_OVL0 && id <= CLK_DSI0_IF_CLK)
+		pr_info_ratelimited("[DDP] clk last-off id=%u name=%s caller=%pS\n",
+			id, ddp_clks[id].clk_name, __builtin_return_address(0));
 
 	return ret;
 }
