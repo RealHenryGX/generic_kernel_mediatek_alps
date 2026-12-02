@@ -83,14 +83,14 @@ jobs:
           # The full Image.gz job consumes the cached ci-bpf configuration.
           # Pin both builds to the device kernel release so modules cannot
           # silently acquire the connectivity commit hash as vermagic.
-          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
+          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
           "${kbuild[@]}" olddefconfig
-          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
+          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
-          grep -Fx 'CONFIG_LOCALVERSION="-gravity"' "$out/.config"
+          grep -Fx 'CONFIG_LOCALVERSION="-gravity-g53d31dab5+"' "$out/.config"
           release=$("${kbuild[@]}" -s kernelrelease)
           printf 'A25_CONNECTIVITY_KERNELRELEASE=%s\n' "$release"
-          test "$release" = "4.19.236-gravity"
+          test "$release" = "4.19.236-gravity-g53d31dab5+"
           printf '%s\n' "$config_key" > "$out/a25-defconfig.sha"
           "${kbuild[@]}" -j"$(nproc)" Image.gz
           for driver in common wlan/adaptor wlan/core/gen4m bt/mt66xx/wmt gps fmradio; do
@@ -226,9 +226,9 @@ jobs:
           cp "$bpf_config" "$out/.config"
           scripts/config --file "$out/.config" --disable A25_CONNECTIVITY_DONOR
           rm -f "$A25_SOURCE_DIR/.scmversion" "$out/.scmversion"
-          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
-          env LOCALVERSION=-gravity make -j"$(nproc)" O="$out" ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip CROSS_COMPILE="$cross" olddefconfig
-          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity"
+          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
+          env LOCALVERSION=-gravity-g53d31dab5+ make -j"$(nproc)" O="$out" ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip CROSS_COMPILE="$cross" olddefconfig
+          scripts/config --file "$out/.config" --disable LOCALVERSION_AUTO --set-str LOCALVERSION "-gravity-g53d31dab5+"
           if [ -f "$out/scripts/setlocalversion" ]; then
           python3 - "$out/scripts/setlocalversion" <<'PY'
           import sys
@@ -241,11 +241,11 @@ jobs:
           PY
           fi
           grep -Fx '# CONFIG_LOCALVERSION_AUTO is not set' "$out/.config"
-          grep -Fx 'CONFIG_LOCALVERSION="-gravity"' "$out/.config"
+          grep -Fx 'CONFIG_LOCALVERSION="-gravity-g53d31dab5+"' "$out/.config"
           grep -Fx '# CONFIG_A25_CONNECTIVITY_DONOR is not set' "$out/.config"
           release=$(make -s O="$out" ARCH=arm64 CROSS_COMPILE="$cross" kernelrelease)
           printf 'A25_FULL_KERNELRELEASE=%s\n' "$release"
-          test "$release" = "4.19.236-gravity"
+          test "$release" = "4.19.236-gravity-g53d31dab5+"
           make -j"$(nproc)" O="$out" ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip CROSS_COMPILE="$cross" Image.gz
           artifact="/home/builder/work/build/a25-wusb-kbuild-integration/artifacts/$GITHUB_SHA"
           mkdir -p "$artifact"
