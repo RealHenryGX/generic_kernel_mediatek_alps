@@ -62,7 +62,10 @@ GIT_BIN := /usr/bin/env PATH="$$PATH":/usr/bin:/usr/local/bin git
 
 KSU_SRC := $(realpath $(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
-LOCAL_GIT_EXISTS := $(shell test -e $(KSU_SRC)/../.git && echo 1 || echo 0)
+# Forgejo's reproducible build copies the pinned BakaSU tree into the
+# top-level kernel repository.  In that layout the source tree has the
+# repository metadata, while drivers/ is not itself a submodule checkout.
+LOCAL_GIT_EXISTS := $(shell test -e $(KSU_SRC)/../.git -o -e $(srctree)/.git && echo 1 || echo 0)
 
 ifeq ($(LOCAL_GIT_EXISTS),0)
 $(info -- Can't find $(REPO_NAME) git submodule!)
