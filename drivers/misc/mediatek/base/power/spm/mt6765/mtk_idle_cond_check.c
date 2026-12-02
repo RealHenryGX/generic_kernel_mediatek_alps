@@ -250,10 +250,9 @@ int mtk_idle_cond_append_info(
 		return 0;
 
 	if (!short_log && idle_type == IDLE_TYPE_SO3)
-		log("MMSYS_RAW base=%p cg0=0x%08x cg1=0x%08x "
-			"univpll=0x%08x\n", mmsys_base,
-			idle_readl(DISP_CG_CON_0), idle_readl(DISP_CG_CON_1),
-			idle_readl(PLL_UNIVPLL));
+		log("MMSYS_CACHED cg0=0x%08x cg1=0x%08x "
+			"pll_bits=0x%08x\n",
+			~idle_value[4], ~idle_value[5], idle_pll_value);
 
 	if (short_log) {
 		for (i = 0; i < NR_CG_GRPS; i++)
