@@ -65,6 +65,11 @@ static void __iomem *ddp_apmixed_base;
 static unsigned int parsed_apmixed;
 static int apmixed_refcnt;
 
+static bool ddp_clk_trace_parent(enum DDP_CLK_ID id)
+{
+	return id == MUX_PWM || id == DISP_PWM || id == UNIVPLL2_D4;
+}
+
 const char *ddp_get_clk_name(unsigned int n)
 {
 	if (n >= MAX_DISP_CLK_CNT) {
@@ -139,6 +144,10 @@ int ddp_clk_prepare_enable(enum DDP_CLK_ID id)
 	}
 
 	ddp_clks[id].refcnt++;
+	if (ddp_clk_trace_parent(id))
+		pr_info_ratelimited("[DDP] clk-own on id=%u name=%s ret=%d ref=%d caller=%pS\n",
+			id, ddp_clks[id].clk_name, ret, ddp_clks[id].refcnt,
+			__builtin_return_address(0));
 	if (ddp_clks[id].refcnt == 1 &&
 		id >= CLK_DISP_OVL0 && id <= CLK_DSI0_IF_CLK)
 		pr_info_ratelimited("[DDP] clk first-on id=%u name=%s caller=%pS\n",
@@ -176,6 +185,10 @@ int ddp_clk_disable_unprepare(enum DDP_CLK_ID id)
 
 	clk_disable_unprepare(ddp_clks[id].pclk);
 	ddp_clks[id].refcnt--;
+	if (ddp_clk_trace_parent(id))
+		pr_info_ratelimited("[DDP] clk-own off id=%u name=%s ref=%d caller=%pS\n",
+			id, ddp_clks[id].clk_name, ddp_clks[id].refcnt,
+			__builtin_return_address(0));
 	if (ddp_clks[id].refcnt == 0 &&
 		id >= CLK_DISP_OVL0 && id <= CLK_DSI0_IF_CLK)
 		pr_info_ratelimited("[DDP] clk last-off id=%u name=%s caller=%pS\n",
@@ -186,6 +199,8 @@ int ddp_clk_disable_unprepare(enum DDP_CLK_ID id)
 
 int ddp_clk_set_parent(enum DDP_CLK_ID id, enum DDP_CLK_ID parent)
 {
+	int ret;
+
 	if (id >= MAX_DISP_CLK_CNT) {
 		DDPERR("DISPSYS CLK id=%d is more than MAX_DISP_CLK_CNT\n",
 			id);
@@ -204,7 +219,14 @@ int ddp_clk_set_parent(enum DDP_CLK_ID id, enum DDP_CLK_ID parent)
 		return -1;
 	}
 
-	return clk_set_parent(ddp_clks[id].pclk, ddp_clks[parent].pclk);
+	ret = clk_set_parent(ddp_clks[id].pclk, ddp_clks[parent].pclk);
+	if (ddp_clk_trace_parent(id) || ddp_clk_trace_parent(parent))
+		pr_info_ratelimited("[DDP] clk-parent id=%u/%s parent=%u/%s ret=%d ref=%d/%d caller=%pS\n",
+			id, ddp_clks[id].clk_name, parent, ddp_clks[parent].clk_name,
+			ret, ddp_clks[id].refcnt, ddp_clks[parent].refcnt,
+			__builtin_return_address(0));
+
+	return ret;
 }
 
 static int __ddp_set_mipi26m(int idx, int en)
