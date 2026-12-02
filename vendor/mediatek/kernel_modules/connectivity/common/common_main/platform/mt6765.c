@@ -153,6 +153,8 @@ struct bt_wifi_v33_status gBtWifiV33;
 
 /* CCF part */
 static struct clk *clk_scp_conn_main;	/*ctrl conn_power_on/off */
+static unsigned int consys_power_on_count;
+static unsigned int consys_power_off_count;
 
 /* PMIC part */
 #if CONSYS_PMIC_CTRL_ENABLE
@@ -577,7 +579,10 @@ static INT32 consys_hw_power_ctrl(MTK_WCN_BOOL enable)
 		iRet = clk_prepare_enable(clk_scp_conn_main);
 		if (iRet)
 			WMT_PLAT_PR_ERR("clk_prepare_enable(clk_scp_conn_main) fail(%d)\n", iRet);
-		WMT_PLAT_PR_DBG("clk_prepare_enable(clk_scp_conn_main) ok\n");
+		consys_power_on_count++;
+		pr_info_ratelimited("[WMT] CONNSYS power on: clk_ret=%d on=%u off=%u ext_ldo=%u\n",
+			iRet, consys_power_on_count, consys_power_off_count,
+			wmt_lib_get_ext_ldo());
 #else
 		/* turn on SPM clock gating enable PWRON_CONFG_EN 0x10006000 32'h0b160001 */
 		CONSYS_REG_WRITE((conn_reg.spm_base + CONSYS_PWRON_CONFG_EN_OFFSET),
@@ -676,7 +681,10 @@ static INT32 consys_hw_power_ctrl(MTK_WCN_BOOL enable)
 	} else {
 #if CONSYS_PWR_ON_OFF_API_AVAILABLE
 		clk_disable_unprepare(clk_scp_conn_main);
-		WMT_PLAT_PR_DBG("clk_disable_unprepare(clk_scp_conn_main) calling\n");
+		consys_power_off_count++;
+		pr_info_ratelimited("[WMT] CONNSYS power off: on=%u off=%u ext_ldo=%u\n",
+			consys_power_on_count, consys_power_off_count,
+			wmt_lib_get_ext_ldo());
 #else
 		CONSYS_REG_WRITE(conn_reg.topckgen_base + CONSYS_AHBAXI_PROT_EN_OFFSET,
 				 CONSYS_REG_READ(conn_reg.topckgen_base + CONSYS_AHBAXI_PROT_EN_OFFSET) &
