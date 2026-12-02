@@ -212,16 +212,16 @@ jobs:
           p.write_text(text[:start] + '# A25 CI uses a deterministic release; SCM suffixes are disabled.\n' + text[end:], encoding='utf-8')
           PY
           bpf_config=/home/builder/work/build/a25-wusb-kbuild-integration/out/ci-bpf/.config
-           bpf_config_stamp="${bpf_config}.defconfig.sha256"
-           bpf_defconfig_sha=$(sha256sum arch/arm64/configs/a25_gravity_defconfig | cut -d' ' -f1)
-           if [ ! -s "$bpf_config" ] || [ "$(cat "$bpf_config_stamp" 2>/dev/null || true)" != "$bpf_defconfig_sha" ]; then
-             rm -f "$bpf_config" "$bpf_config_stamp"
+          bpf_config_stamp="${bpf_config}.defconfig.sha256"
+          bpf_defconfig_sha=$(sha256sum arch/arm64/configs/a25_gravity_defconfig | cut -d' ' -f1)
+          if [ ! -s "$bpf_config" ] || [ "$(cat "$bpf_config_stamp" 2>/dev/null || true)" != "$bpf_defconfig_sha" ]; then
+            rm -f "$bpf_config" "$bpf_config_stamp"
             mkdir -p "$(dirname "$bpf_config")"
             make O=/home/builder/work/build/a25-wusb-kbuild-integration/out/ci-bpf \
               ARCH=arm64 CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy \
               OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip \
               CROSS_COMPILE="$cross" a25_gravity_defconfig
-             printf '%s\n' "$bpf_defconfig_sha" > "$bpf_config_stamp"
+            printf '%s\n' "$bpf_defconfig_sha" > "$bpf_config_stamp"
           fi
           cp "$bpf_config" "$out/.config"
           scripts/config --file "$out/.config" --disable A25_CONNECTIVITY_DONOR
