@@ -402,9 +402,6 @@ static int a25_clock_counts_read(struct seq_file *m, void *v)
 		"univ_48m_div",
 		"msdcpll",
 		"msdcpll_d2",
-		"disp_pwm_sel",
-		"f_fdisp_pwm_ck",
-		"ifr_disp_pwm",
 	};
 	int i;
 
