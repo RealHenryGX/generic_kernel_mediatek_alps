@@ -177,6 +177,8 @@ static int mtk_usb_extcon_psy_notifier(struct notifier_block *nb,
 			(tval.intval == POWER_SUPPLY_TYPE_USB ||
 			tval.intval == POWER_SUPPLY_TYPE_USB_CDP))
 		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_DEVICE);
+	else if (!pval.intval && extcon->c_role != DUAL_PROP_DR_NONE)
+		mtk_usb_extcon_set_role(extcon, DUAL_PROP_DR_NONE);
 #else
 	if (pval.intval && (tval.intval == POWER_SUPPLY_TYPE_USB ||
 			tval.intval == POWER_SUPPLY_TYPE_USB_CDP))
