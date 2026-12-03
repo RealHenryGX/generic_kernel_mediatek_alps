@@ -486,6 +486,12 @@ EXPORT_SYMBOL(usb_prepare_enable_clock);
 DEFINE_MUTEX(prepare_lock);
 static atomic_t clk_prepare_cnt = ATOMIC_INIT(0);
 
+int mt_usb_prepare_count(void)
+{
+	return atomic_read(&clk_prepare_cnt);
+}
+EXPORT_SYMBOL(mt_usb_prepare_count);
+
 bool usb_prepare_clock(bool enable)
 {
 	int before_cnt = atomic_read(&clk_prepare_cnt);

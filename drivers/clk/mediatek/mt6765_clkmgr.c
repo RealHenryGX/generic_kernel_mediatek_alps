@@ -365,6 +365,10 @@ static int gpupll_speed_dump_read(struct seq_file *m, void *v)
 
 int univpll_is_used(void);
 
+#if IS_ENABLED(CONFIG_USB_MTK_HDRC)
+extern int mt_usb_prepare_count(void);
+#endif
+
 static int univpll_speed_dump_read(struct seq_file *m, void *v)
 {
 	seq_printf(m, "%d\n", mt_get_abist_freq(24));
@@ -408,6 +412,10 @@ static int a25_clock_counts_read(struct seq_file *m, void *v)
 			c ? __clk_get_enable_count(c) : -1,
 			c ? clk_hw_is_prepared(__clk_get_hw(c)) : 0);
 	}
+
+#if IS_ENABLED(CONFIG_USB_MTK_HDRC)
+	seq_printf(m, "usb_prepare_cnt=%d\n", mt_usb_prepare_count());
+#endif
 
 	return 0;
 }
