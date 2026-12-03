@@ -2560,6 +2560,8 @@ static int musb_init_controller
 		DBG(0, "failed to initialize switch\n");
 		goto fail3;
 	}
+	/* The initial prepare is only needed during controller setup. */
+	musb_platform_unprepare_clk(musb);
 #else
 	/* initial done, turn off usb */
 	musb_platform_disable(musb);
