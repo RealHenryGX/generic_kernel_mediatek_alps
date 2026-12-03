@@ -262,6 +262,7 @@ static ssize_t soidle3_state_read(char *ToUserBuf, size_t sz, void *priv)
 log("*************** sodi3 command ********************\n");
 log("sodi3 state:	cat %s\n", MTK_PROCFS_SODI3);
 log("sodi3 on/off:	echo 1/0 > %s\n", MTK_PROCFS_SODI3);
+log("refresh cache:	echo refresh > %s\n", MTK_PROCFS_SODI3);
 log("bypass cg/pll: echo bypass 1/0 > %s\n", MTK_PROCFS_SODI3);
 log("bypass pwm:	echo bypass_pwm 1/0 > %s\n", MTK_PROCFS_SODI3);
 log("cg monitor:	echo cgmon 1/0 > %s\n", MTK_PROCFS_SODI3);
@@ -279,6 +280,13 @@ static ssize_t soidle3_state_write(char *FromUserBuf, size_t sz, void *priv)
 
 	if (!FromUserBuf)
 		return -EINVAL;
+
+	if (sscanf(FromUserBuf, "%127s", cmd) == 1 &&
+		!strcmp(cmd, "refresh")) {
+		/* Diagnostic-only: refresh the cached hardware condition snapshot. */
+		mtk_idle_cond_update_state();
+		return sz;
+	}
 
 	if (sscanf(FromUserBuf, "%127s %x %x", cmd, &parm, &parm1) == 3) {
 		if (!strcmp(cmd, "mask"))
