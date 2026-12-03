@@ -489,6 +489,7 @@ static atomic_t clk_prepare_cnt = ATOMIC_INIT(0);
 bool usb_prepare_clock(bool enable)
 {
 	int before_cnt = atomic_read(&clk_prepare_cnt);
+	int ret;
 
 	mutex_lock(&prepare_lock);
 
@@ -501,24 +502,41 @@ bool usb_prepare_clock(bool enable)
 	}
 
 	if (enable) {
-		if (clk_prepare(glue->musb_clk_top_sel)) {
+		ret = clk_prepare(glue->musb_clk_top_sel);
+		if (ret) {
 			DBG(0, "musb_clk_top_sel prepare fail\n");
-		} else {
-			if (clk_set_parent(glue->musb_clk_top_sel,
-						glue->musb_clk_univpll3_d4))
-				DBG(0, "musb_clk_top_sel set_parent fail\n");
+			goto out_unlock;
 		}
-		if (clk_prepare(glue->musb_clk))
+
+		ret = clk_set_parent(glue->musb_clk_top_sel,
+					glue->musb_clk_univpll3_d4);
+		if (ret) {
+			DBG(0, "musb_clk_top_sel set_parent fail\n");
+			clk_unprepare(glue->musb_clk_top_sel);
+			goto out_unlock;
+		}
+
+		ret = clk_prepare(glue->musb_clk);
+		if (ret) {
 			DBG(0, "musb_clk prepare fail\n");
+			clk_unprepare(glue->musb_clk_top_sel);
+			goto out_unlock;
+		}
 
 		atomic_inc(&clk_prepare_cnt);
 	} else {
+		if (atomic_read(&clk_prepare_cnt) <= 0) {
+			DBG(0, "usb clock prepare underflow\n");
+			goto out_unlock;
+		}
+
 		clk_unprepare(glue->musb_clk_top_sel);
 		clk_unprepare(glue->musb_clk);
 
 		atomic_dec(&clk_prepare_cnt);
 	}
 
+out_unlock:
 	mutex_unlock(&prepare_lock);
 
 	DBG(1, "enable(%d), usb prepare_cnt, before(%d), after(%d)\n",
