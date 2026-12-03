@@ -377,6 +377,29 @@ static int univpll_enable_count_read(struct seq_file *m, void *v)
 	return 0;
 }
 
+static int a25_clock_counts_read(struct seq_file *m, void *v)
+{
+	static const char * const names[] = {
+		"univpll",
+		"usb20_192m_ck",
+		"usb20_192m_d4",
+		"usb20_48m_div",
+		"univ_48m_div",
+		"msdcpll",
+		"msdcpll_d2",
+	};
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(names); i++) {
+		struct clk *c = __clk_lookup(names[i]);
+
+		seq_printf(m, "%s %d\n", names[i],
+			c ? __clk_get_enable_count(c) : -1);
+	}
+
+	return 0;
+}
+
 /************ L ********************/
 static int proc_armpll1_fsel_open(struct inode *inode, struct file *file)
 {
@@ -498,6 +521,18 @@ static const struct file_operations univpll_enable_count_fops = {
 	.read = seq_read,
 };
 
+static int proc_a25_clock_counts_open(struct inode *inode,
+		struct file *file)
+{
+	return single_open(file, a25_clock_counts_read, NULL);
+}
+
+static const struct file_operations a25_clock_counts_fops = {
+	.owner = THIS_MODULE,
+	.open = proc_a25_clock_counts_open,
+	.read = seq_read,
+};
+
 void mt_clkmgr_debug_init(void)
 {
 /*use proc_create*/
@@ -536,6 +571,9 @@ void mt_clkmgr_debug_init(void)
 	entry =
 	    proc_create("univpll_enable_count", 0444, clkmgr_dir,
 			&univpll_enable_count_fops);
+	entry =
+	    proc_create("a25_clock_counts", 0444, clkmgr_dir,
+			&a25_clock_counts_fops);
 }
 
 /*move to other place*/
