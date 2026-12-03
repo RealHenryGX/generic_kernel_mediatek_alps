@@ -381,6 +381,17 @@ static int a25_clock_counts_read(struct seq_file *m, void *v)
 {
 	static const char * const names[] = {
 		"univpll",
+		"univpll_d2",
+		"univpll1_d2",
+		"univpll1_d4",
+		"univpll_d3",
+		"univpll2_d4",
+		"univpll2_d8",
+		"univpll2_d32",
+		"univpll_d5",
+		"univpll3_d2",
+		"univpll3_d4",
+		"usb_top_sel",
 		"usb20_192m_ck",
 		"usb20_192m_d4",
 		"usb20_48m_div",
@@ -393,8 +404,9 @@ static int a25_clock_counts_read(struct seq_file *m, void *v)
 	for (i = 0; i < ARRAY_SIZE(names); i++) {
 		struct clk *c = __clk_lookup(names[i]);
 
-		seq_printf(m, "%s %d\n", names[i],
-			c ? __clk_get_enable_count(c) : -1);
+		seq_printf(m, "%s enable=%d prepared=%d\n", names[i],
+			c ? __clk_get_enable_count(c) : -1,
+			c ? clk_hw_is_prepared(__clk_get_hw(c)) : 0);
 	}
 
 	return 0;
