@@ -363,9 +363,17 @@ static int gpupll_speed_dump_read(struct seq_file *m, void *v)
 	return 0;
 }
 
+int univpll_is_used(void);
+
 static int univpll_speed_dump_read(struct seq_file *m, void *v)
 {
 	seq_printf(m, "%d\n", mt_get_abist_freq(24));
+	return 0;
+}
+
+static int univpll_enable_count_read(struct seq_file *m, void *v)
+{
+	seq_printf(m, "%d\n", univpll_is_used());
 	return 0;
 }
 
@@ -478,6 +486,18 @@ static const struct file_operations univ_fops = {
 	.read = seq_read,
 };
 
+static int proc_univpll_enable_count_open(struct inode *inode,
+		struct file *file)
+{
+	return single_open(file, univpll_enable_count_read, NULL);
+}
+
+static const struct file_operations univpll_enable_count_fops = {
+	.owner = THIS_MODULE,
+	.open = proc_univpll_enable_count_open,
+	.read = seq_read,
+};
+
 void mt_clkmgr_debug_init(void)
 {
 /*use proc_create*/
@@ -513,6 +533,9 @@ void mt_clkmgr_debug_init(void)
 	entry =
 	    proc_create("univpll_speed_dump", 0444, clkmgr_dir,
 			&univ_fops);
+	entry =
+	    proc_create("univpll_enable_count", 0444, clkmgr_dir,
+			&univpll_enable_count_fops);
 }
 
 /*move to other place*/
