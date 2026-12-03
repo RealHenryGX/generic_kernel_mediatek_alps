@@ -367,6 +367,10 @@ int univpll_is_used(void);
 
 #if IS_ENABLED(CONFIG_USB_MTK_HDRC)
 extern int mt_usb_prepare_count(void);
+extern int mt_usb_enable_count(void);
+#if IS_ENABLED(CONFIG_MTK_BASE_POWER)
+extern int mt_usb_dpidle_status(void);
+#endif
 #endif
 
 static int univpll_speed_dump_read(struct seq_file *m, void *v)
@@ -415,6 +419,10 @@ static int a25_clock_counts_read(struct seq_file *m, void *v)
 
 #if IS_ENABLED(CONFIG_USB_MTK_HDRC)
 	seq_printf(m, "usb_prepare_cnt=%d\n", mt_usb_prepare_count());
+	seq_printf(m, "usb_enable_cnt=%d\n", mt_usb_enable_count());
+#if IS_ENABLED(CONFIG_MTK_BASE_POWER)
+	seq_printf(m, "usb_dpidle_status=%d\n", mt_usb_dpidle_status());
+#endif
 #endif
 
 	return 0;

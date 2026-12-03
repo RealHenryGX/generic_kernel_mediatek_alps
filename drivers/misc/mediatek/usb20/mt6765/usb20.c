@@ -84,6 +84,12 @@ EXPORT_SYMBOL(register_usb_hal_disconnect_check);
 static int dpidle_status = USB_DPIDLE_ALLOWED;
 module_param(dpidle_status, int, 0644);
 
+int mt_usb_dpidle_status(void)
+{
+	return READ_ONCE(dpidle_status);
+}
+EXPORT_SYMBOL(mt_usb_dpidle_status);
+
 static int dpidle_debug;
 module_param(dpidle_debug, int, 0644);
 
@@ -558,16 +564,22 @@ out_unlock:
 EXPORT_SYMBOL(usb_prepare_clock);
 
 static DEFINE_SPINLOCK(musb_reg_clock_lock);
+static int clk_enable_cnt;
+
+int mt_usb_enable_count(void)
+{
+	return READ_ONCE(clk_enable_cnt);
+}
+EXPORT_SYMBOL(mt_usb_enable_count);
 
 bool usb_enable_clock(bool enable)
 {
-	static int count;
 	static int real_enable = 0, real_disable;
 	static int virt_enable = 0, virt_disable;
 	unsigned long flags;
 
 	DBG(1, "enable(%d),count(%d),<%d,%d,%d,%d>\n",
-	    enable, count, virt_enable, virt_disable,
+	    enable, clk_enable_cnt, virt_enable, virt_disable,
 	    real_enable, real_disable);
 
 	spin_lock_irqsave(&musb_reg_clock_lock, flags);
@@ -577,7 +589,7 @@ bool usb_enable_clock(bool enable)
 		goto exit;
 	}
 
-	if (enable && count == 0) {
+	if (enable && clk_enable_cnt == 0) {
 		if (clk_enable(glue->musb_clk_top_sel)) {
 			DBG(0, "musb_clk_top_sel enable fail\n");
 			goto exit;
@@ -592,7 +604,7 @@ bool usb_enable_clock(bool enable)
 		usb_hal_dpidle_request(USB_DPIDLE_FORBIDDEN);
 		real_enable++;
 
-	} else if (!enable && count == 1) {
+	} else if (!enable && clk_enable_cnt == 1) {
 		clk_disable(glue->musb_clk);
 		clk_disable(glue->musb_clk_top_sel);
 
@@ -601,9 +613,9 @@ bool usb_enable_clock(bool enable)
 	}
 
 	if (enable)
-		count++;
+		clk_enable_cnt++;
 	else
-		count = (count == 0) ? 0 : (count - 1);
+		clk_enable_cnt = (clk_enable_cnt == 0) ? 0 : (clk_enable_cnt - 1);
 
 exit:
 	if (enable)
@@ -614,7 +626,7 @@ exit:
 	spin_unlock_irqrestore(&musb_reg_clock_lock, flags);
 
 	DBG(1, "enable(%d),count(%d), <%d,%d,%d,%d>\n",
-	    enable, count, virt_enable, virt_disable,
+	    enable, clk_enable_cnt, virt_enable, virt_disable,
 	    real_enable, real_disable);
 	return 1;
 }
