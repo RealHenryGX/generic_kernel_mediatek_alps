@@ -519,6 +519,8 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 	int select_state = MCDI_STATE_WFI;
 	bool last_core_in_mcusys = false;
 	bool last_core_token_get = false;
+	unsigned int mcdi_status_mask = 0;
+	int i;
 	struct mcdi_status *mcdi_sta = NULL;
 	struct cpuidle_driver *tbl = mcdi_state_tbl_get(cpu);
 	int latency_req = pm_qos_request(PM_QOS_CPU_DMA_LATENCY);
@@ -566,6 +568,10 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 	mcdi_sta->predict_us    = get_menu_predict_us();
 	mcdi_sta->next_timer_us = get_menu_next_timer_us();
 
+	for (i = 0; i < NF_CPU; i++)
+		if (mcdi_gov_data.status[i].valid)
+			mcdi_status_mask |= (1U << i);
+
 	if (last_core_in_mcusys && last_core_token == -1) {
 		last_core_token      = cpu;
 		last_core_token_get  = true;
@@ -593,9 +599,10 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 		}
 
 	} else if (mcdi_feature_stat.any_core) {
-		pr_info_ratelimited("MCDI SODI gate: cpu=%d last-core token unavailable last=%d mcusys=%d/%d\n",
+		pr_info_ratelimited("MCDI SODI gate: cpu=%d last-core token unavailable last=%d mcusys=%d/%d valid=0x%02x avail=0x%02x\n",
 			cpu, last_core_in_mcusys, mcdi_gov_data.num_mcusys,
-			mcdi_gov_data.avail_cnt_mcusys);
+			mcdi_gov_data.avail_cnt_mcusys, mcdi_status_mask,
+			mcdi_gov_data.avail_cpu_mask);
 	}
 
 	if (!is_anycore_dpidle_sodi_state(select_state)) {
