@@ -233,8 +233,11 @@ int mtk_idle_enter(
 		idle_type != IDLE_TYPE_SO)
 		return -1;
 
-	if (mtk_idle_resource_pre_process())
+	if (mtk_idle_resource_pre_process()) {
+		if (idle_type == IDLE_TYPE_SO3)
+			pr_info_ratelimited("[name:spm&]SODI3 downgraded to DPIDLE by resource pre-process\n");
 		idle_type = IDLE_TYPE_DP;
+	}
 
 	mtk_idle_ratio_calc_start(idle_type, cpu);
 
