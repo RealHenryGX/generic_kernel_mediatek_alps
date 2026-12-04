@@ -444,6 +444,7 @@ static long ion_sys_cache_sync(struct ion_client *client,
 	if (kernel_handle->buffer->size < param->size) {
 		IONMSG("%s error, sync size is larger than buf_sz:%zu\n",
 		       __func__, kernel_handle->buffer->size);
+		ret = -EINVAL;
 		goto err;
 	}
 
