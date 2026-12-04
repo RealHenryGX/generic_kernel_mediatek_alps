@@ -209,6 +209,8 @@ static unsigned int idle_pll_cond_mask[NR_IDLE_TYPES] = {
 	};
 static unsigned int idle_pll_block_mask[NR_IDLE_TYPES];
 static unsigned int idle_pll_value;
+static unsigned int last_sodi3_block_mask;
+static unsigned int last_sodi3_pll_block_mask;
 
 static void update_pll_state(void)
 {
@@ -403,7 +405,9 @@ bool mtk_idle_cond_check(int idle_type)
 	/* check pll state */
 	ret = (ret && !idle_pll_block_mask[idle_type]);
 
-	if (idle_type == IDLE_TYPE_SO3 && !ret)
+	if (idle_type == IDLE_TYPE_SO3 && !ret &&
+		(idle_block_mask[idle_type][NR_CG_GRPS] != last_sodi3_block_mask ||
+		 idle_pll_block_mask[idle_type] != last_sodi3_pll_block_mask)) {
 		pr_info_ratelimited(
 			"[name:spm&]SODI3 blocked: cg=0x%08x mmsys0=0x%08x "
 			"pll=0x%08x pll_value=0x%08x pll_cond=0x%08x\n",
@@ -412,6 +416,12 @@ bool mtk_idle_cond_check(int idle_type)
 			idle_pll_block_mask[idle_type],
 			idle_pll_value,
 			idle_pll_cond_mask[idle_type]);
+		last_sodi3_block_mask = idle_block_mask[idle_type][NR_CG_GRPS];
+		last_sodi3_pll_block_mask = idle_pll_block_mask[idle_type];
+	} else if (idle_type == IDLE_TYPE_SO3 && ret) {
+		last_sodi3_block_mask = 0;
+		last_sodi3_pll_block_mask = 0;
+	}
 
 	return ret;
 }
