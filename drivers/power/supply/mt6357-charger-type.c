@@ -707,11 +707,24 @@ static int mt_usb_get_property(struct power_supply *psy,
 	enum power_supply_property psp, union power_supply_propval *val)
 {
 	struct mtk_charger_type *info;
+	unsigned int chrdet;
 
 	info = (struct mtk_charger_type *)power_supply_get_drvdata(psy);
 
 	switch (psp) {
 	case POWER_SUPPLY_PROP_ONLINE:
+		/* Avoid exposing a stale cached type when the CHRDET IRQ was missed. */
+		chrdet = bc11_get_register_value(info->regmap,
+				PMIC_RGS_CHRDET_ADDR,
+				PMIC_RGS_CHRDET_MASK,
+				PMIC_RGS_CHRDET_SHIFT);
+		if (!chrdet) {
+			info->type = POWER_SUPPLY_USB_TYPE_UNKNOWN;
+			info->psy_desc.type = POWER_SUPPLY_TYPE_UNKNOWN;
+			val->intval = 0;
+			break;
+		}
+
 		if ((info->type == POWER_SUPPLY_USB_TYPE_SDP) ||
 			(info->type == POWER_SUPPLY_USB_TYPE_CDP))
 			val->intval = 1;
