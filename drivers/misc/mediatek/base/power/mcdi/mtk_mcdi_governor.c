@@ -468,12 +468,18 @@ int any_core_deepidle_sodi_check(int cpu)
 		trace_any_core_residency_rcuidle(cpu);
 
 		any_core_cpu_cond_inc(RESIDENCY_CNT);
+		pr_info_ratelimited("MCDI SODI gate: cpu=%d residency rejected predict=%u next=%u\n",
+			cpu, get_mcdi_status(cpu)->predict_us,
+			get_mcdi_status(cpu)->next_timer_us);
 
 		return state;
 	}
 
-	if (acquire_last_core_prot(cpu) != 0)
+	if (acquire_last_core_prot(cpu) != 0) {
+		pr_info_ratelimited("MCDI SODI gate: cpu=%d last-core protection rejected\n",
+			cpu);
 		return state;
+	}
 
 	any_core_cpu_cond_inc(LAST_CORE_CNT);
 
@@ -481,6 +487,8 @@ int any_core_deepidle_sodi_check(int cpu)
 	mtk_idle_state = mtk_idle_select(cpu);
 
 	state = mcdi_get_mcdi_idle_state(mtk_idle_state);
+	pr_info_ratelimited("MCDI SODI select: cpu=%d idle_state=%d mcdi_state=%d\n",
+		cpu, mtk_idle_state, state);
 
 	if (!is_anycore_dpidle_sodi_state(state)) {
 		release_last_core_prot();
