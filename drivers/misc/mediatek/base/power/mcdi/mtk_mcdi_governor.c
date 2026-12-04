@@ -587,8 +587,15 @@ int mcdi_governor_select(int cpu, int cluster_idx)
 
 		} else {
 			any_core_cpu_cond_inc(LATENCY_CNT);
+			pr_info_ratelimited("MCDI SODI gate: cpu=%d latency rejected req=%d state_latency=%u\n",
+				cpu, latency_req,
+				tbl->states[MCDI_STATE_CLUSTER_OFF + 1].exit_latency);
 		}
 
+	} else if (mcdi_feature_stat.any_core) {
+		pr_info_ratelimited("MCDI SODI gate: cpu=%d last-core token unavailable last=%d mcusys=%d/%d\n",
+			cpu, last_core_in_mcusys, mcdi_gov_data.num_mcusys,
+			mcdi_gov_data.avail_cnt_mcusys);
 	}
 
 	if (!is_anycore_dpidle_sodi_state(select_state)) {
